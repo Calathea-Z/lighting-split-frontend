@@ -28,3 +28,41 @@ export type UpdateTotalsRequest = {
   tip?: number | null;
   total?: number | null;
 };
+
+// Split-related types
+export type CreateSplitRequest = {
+  receiptId: string;
+  name?: string;
+};
+
+export type AddParticipantRequest = {
+  displayName: string;
+  sortOrder?: number;
+};
+
+export type SplitClaim = {
+  receiptItemId: string;
+  participantId: string;
+  qtyShare: number;
+};
+
+export type UpsertClaimsRequest = {
+  claims: SplitClaim[];
+};
+
+export type SplitPreview = {
+  participants: {
+    participantId: string;
+    displayName: string;
+    total: number;
+  }[];
+  subTotal: number;
+  tax: number | null;
+  tip: number | null;
+  total: number;
+};
+
+export type FinalizeSplitResponse = {
+  splitId: string;
+  code: string;
+};

@@ -34,7 +34,7 @@ function toMessage(err: unknown): string {
 // --- Axios instance ---
 const http: AxiosInstance = axios.create({
   baseURL: baseURL,
-  withCredentials: false, // set to true after CORS is configured for cookies
+  withCredentials: true, // Required for __Host-aok cookie (AOK ownership)
   timeout: 20000,
   headers: { Accept: 'application/json' },
   validateStatus: (s) => s >= 200 && s < 300, // treat others as errors
