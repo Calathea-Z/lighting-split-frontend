@@ -63,5 +63,32 @@ export type SplitPreview = {
 
 export type FinalizeSplitResponse = {
   splitId: string;
-  code: string;
+  shareCode: string;
+  shareUrl: string;
+  participants: {
+    participantId: string;
+    displayName: string;
+    total: number;
+    isPaid: boolean;
+    paymentLinks: {
+      platform: string;
+      url: string;
+      label?: string;
+    }[];
+  }[];
+};
+
+export type RotateShareResponse = {
+  shareCode: string;
+  shareUrl: string;
+};
+
+export type SplitSummary = {
+  id: string;
+  name: string;
+  receiptId: string;
+  isFinalized: boolean;
+  hasShareCode: boolean;
+  createdAt: string;
+  updatedAt: string;
 };

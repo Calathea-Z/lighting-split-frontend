@@ -14,7 +14,7 @@ export type ShareParticipant = {
 };
 
 export type ShareSplit = {
-  splitId: string;
+  splitId: string; // Backend returns SplitId as Guid, converted to string
   code: string;
   participants: ShareParticipant[];
 };

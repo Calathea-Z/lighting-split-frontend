@@ -98,8 +98,8 @@ export default function SplitStart({ receiptId }: { receiptId: string }) {
   const mFinalize = useMutation({
     mutationFn: async () => {
       if (!splitId) throw new Error('No split');
-      const { code } = await SplitsService.finalize(splitId);
-      router.replace(`/s/${code}`);
+      const { shareCode } = await SplitsService.finalize(splitId);
+      router.replace(`/s/${shareCode}`);
     },
     onError: (e: any) => setErr(e?.message ?? 'Failed'),
   });

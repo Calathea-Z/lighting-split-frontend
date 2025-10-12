@@ -1,10 +1,13 @@
 'use client';
 
-import { useSplitPreview } from '@/hooks/splits/useSplitPreview';
-import { SplitsService } from '@/lib/services';
+import * as React from 'react';
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import * as React from 'react';
+
+import QRCode from '@/components/common/QRCode';
+import { useSplitPreview } from '@/hooks/splits/useSplitPreview';
+import { SplitsService } from '@/lib/services';
 
 /**
  * SplitSession Component - Active split session management interface
@@ -16,18 +19,64 @@ export default function SplitSession({ id }: { id: string }) {
   const router = useRouter();
   // Fetch split preview data with participants and totals
   const { data, isLoading, error } = useSplitPreview(id);
-  // Local state for generated share URL
+  // Local state for generated share URL and copy feedback
   const [shareUrl, setShareUrl] = React.useState<string | null>(null);
+  const [copyFeedback, setCopyFeedback] = React.useState<string | null>(null);
+  const [qrDownloaded, setQrDownloaded] = React.useState(false);
+  const [isSharingDisabled, setIsSharingDisabled] = React.useState(false);
 
-  // Mutation for finalizing the split and generating share link
-  const mFinalize = useMutation({
+  // Mutation for the two-step Generate Share Link sequence
+  const mGenerateShareLink = useMutation({
     mutationFn: async () => {
-      const { code } = await SplitsService.finalize(id);
-      const url = `${window.location.origin}/s/${code}`;
-      setShareUrl(url);
-      return url;
+      try {
+        // Step 1: Finalize the split (calculates final per-person totals and builds payment links)
+        console.log('Step 1: Finalizing split...');
+        await SplitsService.finalize(id);
+        console.log('Step 1: Split finalized successfully');
+
+        // Step 2: Create/rotate a share code
+        console.log('Step 2: Rotating share code...');
+        const { shareUrl } = await SplitsService.rotateShare(id);
+        console.log('Step 2: Share code rotated successfully', shareUrl);
+
+        setShareUrl(shareUrl);
+        setIsSharingDisabled(false);
+        return shareUrl;
+      } catch (error) {
+        console.error('Error in Generate Share Link sequence:', error);
+        throw error;
+      }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['split-preview', id] }),
+    onError: (error) => {
+      console.error('Generate Share Link failed:', error);
+    },
+  });
+
+  // Mutation for rotating the share link
+  const mRotateShare = useMutation({
+    mutationFn: async () => {
+      const { shareUrl } = await SplitsService.rotateShare(id);
+      setShareUrl(shareUrl);
+      return shareUrl;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['split-preview', id] }),
+    onError: (error) => {
+      console.error('Rotate share failed:', error);
+    },
+  });
+
+  // Mutation for revoking the share link
+  const mRevokeShare = useMutation({
+    mutationFn: async () => {
+      await SplitsService.revokeShare(id);
+      setShareUrl(null);
+      setIsSharingDisabled(true);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['split-preview', id] }),
+    onError: (error) => {
+      console.error('Revoke share failed:', error);
+    },
   });
 
   // Handle loading and error states
@@ -66,31 +115,78 @@ export default function SplitSession({ id }: { id: string }) {
       </section>
 
       {/* Share link generation or display */}
-      {!shareUrl ? (
-        <button
-          className="w-full rounded-xl bg-emerald-600/90 px-4 py-3 disabled:opacity-60"
-          onClick={() => mFinalize.mutate()}
-          disabled={mFinalize.isPending}
-        >
-          {mFinalize.isPending ? 'Generating link…' : 'Generate share link'}
-        </button>
-      ) : (
-        <div className="space-y-2">
-          <div className="text-sm text-white/70">Share this link</div>
-          {/* Share URL input with copy functionality */}
-          <div className="flex gap-2">
-            <input
-              readOnly
-              value={shareUrl}
-              className="flex-1 bg-transparent border border-white/10 rounded-lg px-3 py-2"
-            />
+      {isSharingDisabled ? (
+        <div className="space-y-4">
+          <div className="text-center">
+            <div className="text-lg font-medium text-red-400 mb-2">Sharing Off</div>
+            <div className="text-sm text-white/60 mb-4">
+              The share link has been disabled. Others can no longer access this split.
+            </div>
             <button
-              className="rounded-lg bg-white/10 px-3"
-              onClick={() => navigator.clipboard.writeText(shareUrl)}
+              className="w-full rounded-xl bg-emerald-600/90 px-4 py-3"
+              onClick={() => {
+                setIsSharingDisabled(false);
+                mGenerateShareLink.mutate();
+              }}
+              disabled={mGenerateShareLink.isPending}
             >
-              Copy
+              {mGenerateShareLink.isPending ? 'Generating link…' : 'Re-enable Sharing'}
             </button>
           </div>
+        </div>
+      ) : !shareUrl ? (
+        <button
+          className="w-full rounded-xl bg-emerald-600/90 px-4 py-3 disabled:opacity-60"
+          onClick={() => mGenerateShareLink.mutate()}
+          disabled={mGenerateShareLink.isPending}
+        >
+          {mGenerateShareLink.isPending ? 'Generating link…' : 'Generate Share Link'}
+        </button>
+      ) : (
+        <div className="space-y-4">
+          <div className="text-sm text-white/70">Share this split</div>
+
+          {/* QR Code Section */}
+          <div className="flex flex-col items-center space-y-3">
+            <div className="text-xs text-white/60 text-center">Scan QR code to join split</div>
+            <QRCode
+              value={shareUrl}
+              size={180}
+              onDownload={() => {
+                setQrDownloaded(true);
+                setTimeout(() => setQrDownloaded(false), 3000);
+              }}
+            />
+            {qrDownloaded && <div className="text-xs text-emerald-400">QR code downloaded!</div>}
+          </div>
+
+          {/* Share URL input with copy functionality */}
+          <div className="space-y-2">
+            <div className="text-xs text-white/60">Or share the link directly</div>
+            <div className="flex gap-2">
+              <input
+                readOnly
+                value={shareUrl}
+                className="flex-1 bg-transparent border border-white/10 rounded-lg px-3 py-2 text-sm"
+              />
+              <button
+                className="rounded-lg bg-white/10 px-3 py-2 text-sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    setCopyFeedback('Copied!');
+                    setTimeout(() => setCopyFeedback(null), 2000);
+                  } catch {
+                    setCopyFeedback('Failed to copy');
+                    setTimeout(() => setCopyFeedback(null), 2000);
+                  }
+                }}
+              >
+                {copyFeedback || 'Copy'}
+              </button>
+            </div>
+          </div>
+
           {/* Navigate to share view */}
           <button
             className="w-full rounded-xl bg-white/10 px-4 py-3"
@@ -98,6 +194,30 @@ export default function SplitSession({ id }: { id: string }) {
           >
             Open share view
           </button>
+
+          {/* Owner controls */}
+          <div className="space-y-2">
+            <div className="text-xs text-white/60">Owner controls</div>
+            <div className="flex gap-2">
+              <button
+                className="flex-1 rounded-lg bg-amber-600/90 px-3 py-2 text-sm disabled:opacity-60"
+                onClick={() => mRotateShare.mutate()}
+                disabled={mRotateShare.isPending}
+              >
+                {mRotateShare.isPending ? 'Rotating...' : 'Rotate Link'}
+              </button>
+              <button
+                className="flex-1 rounded-lg bg-red-600/90 px-3 py-2 text-sm disabled:opacity-60"
+                onClick={() => mRevokeShare.mutate()}
+                disabled={mRevokeShare.isPending}
+              >
+                {mRevokeShare.isPending ? 'Disabling...' : 'Disable Sharing'}
+              </button>
+            </div>
+            <div className="text-xs text-white/50">
+              Rotate: invalidates old link • Disable: removes sharing
+            </div>
+          </div>
         </div>
       )}
     </main>

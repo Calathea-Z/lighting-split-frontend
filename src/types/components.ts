@@ -34,6 +34,13 @@ export type EditDraft = {
   version: number;
 };
 
+export type QRCodeProps = {
+  value: string;
+  size?: number;
+  className?: string;
+  onDownload?: () => void;
+};
+
 // TotalsBar component types
 export type MaybeNum = number | null | undefined;
 

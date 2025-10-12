@@ -1,5 +1,12 @@
-import type { FinalizeSplitResponse, SplitClaim, SplitPreview } from '@/types/api';
 import { getJson, postJson } from './http-client';
+
+import type {
+  FinalizeSplitResponse,
+  RotateShareResponse,
+  SplitClaim,
+  SplitPreview,
+  SplitSummary,
+} from '@/types/api';
 
 /**
  * Splits Service - Split Creation and Management
@@ -70,5 +77,34 @@ export class SplitsService {
    */
   static finalize(splitId: string): Promise<FinalizeSplitResponse> {
     return postJson<FinalizeSplitResponse>(`/api/splits/${splitId}/finalize`, {});
+  }
+
+  /**
+   * Rotate share code for a split
+   * Creates or updates the share code for a split
+   * @param splitId - ID of the split to rotate share code for
+   * @returns Promise resolving to new share code and URL
+   */
+  static rotateShare(splitId: string): Promise<RotateShareResponse> {
+    return postJson<RotateShareResponse>(`/api/splits/${splitId}/share/rotate`, {});
+  }
+
+  /**
+   * Revoke share code for a split
+   * Disables sharing by removing the share code
+   * @param splitId - ID of the split to revoke sharing for
+   * @returns Promise that resolves when sharing is disabled
+   */
+  static revokeShare(splitId: string): Promise<void> {
+    return postJson<void>(`/api/splits/${splitId}/share/revoke`, {});
+  }
+
+  /**
+   * Get list of splits for the current user
+   * Retrieves all splits owned by the authenticated user
+   * @returns Promise resolving to array of split summaries
+   */
+  static listSplits(): Promise<SplitSummary[]> {
+    return getJson<SplitSummary[]>('/api/splits');
   }
 }

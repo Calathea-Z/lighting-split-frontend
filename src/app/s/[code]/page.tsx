@@ -1,8 +1,8 @@
-// src/app/s/[code]/page.tsx
 'use client';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import QRCode from '../../../components/common/QRCode';
 import { useShareSplit } from '../../../hooks/share/useShareSplit';
 
 /**
@@ -16,7 +16,20 @@ export default function SharePage() {
   const { data, isLoading, error } = useShareSplit(shareCode);
 
   if (isLoading) return <main className="p-6">Loading…</main>;
-  if (error) return <main className="p-6 text-red-600">{String(error)}</main>;
+  if (error) {
+    console.error('Share page error:', error);
+    return (
+      <main className="p-6">
+        <div className="text-red-600">
+          <h1 className="text-xl font-semibold mb-2">Error loading split</h1>
+          <p>{String(error)}</p>
+          <p className="text-sm mt-2 text-gray-500">
+            The split may not be finalized yet or the share code may be invalid.
+          </p>
+        </div>
+      </main>
+    );
+  }
   if (!data) return <main className="p-6">Not found.</main>;
 
   return (
@@ -26,6 +39,19 @@ export default function SharePage() {
         <h1 className="text-2xl font-semibold">Split</h1>
         <p className="text-sm text-zinc-500">Code: {data.code}</p>
       </header>
+
+      {/* QR Code*/}
+      <section className="flex flex-col items-center space-y-4">
+        <h2 className="text-lg font-medium">Share this split</h2>
+        <QRCode
+          value={window.location.href}
+          size={200}
+          className="border border-zinc-800 rounded-lg p-4 bg-white"
+        />
+        <p className="text-sm text-zinc-500 text-center max-w-xs">
+          Scan this QR code to join the split or share with others
+        </p>
+      </section>
 
       {/* Participants list with payment information */}
       <section className="space-y-3">

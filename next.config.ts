@@ -16,6 +16,18 @@ const nextConfig = {
         // Proxy all backend API calls to Kestrel (DEV only)
         // This makes cookies work seamlessly in development
         { source: '/api/:path*', destination: 'http://localhost:5104/api/:path*' },
+        // Proxy share API endpoints to backend (only for API calls, not page routes)
+        {
+          source: '/s/:path*',
+          destination: 'http://localhost:5104/s/:path*',
+          has: [
+            {
+              type: 'header',
+              key: 'accept',
+              value: 'application/json',
+            },
+          ],
+        },
       ];
     }
 

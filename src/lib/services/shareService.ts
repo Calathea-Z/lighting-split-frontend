@@ -15,7 +15,59 @@ export class SharesService {
    * @param code - Public share code (from share URL)
    * @returns Promise resolving to shared split data with participants and totals
    */
-  static getShareSplit(code: string): Promise<ShareSplit> {
-    return getJson<ShareSplit>(`/s/${encodeURIComponent(code)}`);
+  static async getShareSplit(code: string): Promise<ShareSplit> {
+    try {
+      const response = await getJson<{
+        splitId: string; // Backend returns Guid but serializes as string
+        code: string;
+        participants: Array<{
+          participantId: string; // Backend returns Guid but serializes as string
+          displayName: string;
+          total: number;
+          paymentLinks: Array<{
+            platform: string;
+            url: string;
+            label?: string;
+          }>;
+          isPaid: boolean;
+        }>;
+      }>(`/s/${encodeURIComponent(code)}`);
+
+      // Debug logging (can be removed once working)
+      console.log('ShareSplit response:', response);
+
+      // Validate response structure
+      if (!response) {
+        throw new Error('No response received from share endpoint');
+      }
+
+      if (!response.participants) {
+        throw new Error('Participants array is missing from response');
+      }
+
+      if (!Array.isArray(response.participants)) {
+        throw new Error('Participants is not an array');
+      }
+
+      // Map backend response to frontend types
+      return {
+        splitId: response.splitId,
+        code: response.code,
+        participants: response.participants.map((p) => ({
+          participantId: p.participantId,
+          displayName: p.displayName,
+          total: p.total,
+          isPaid: p.isPaid,
+          paymentLinks: p.paymentLinks.map((pl) => ({
+            platform: pl.platform,
+            url: pl.url,
+            ...(pl.label && { label: pl.label }),
+          })),
+        })),
+      };
+    } catch (error) {
+      console.error('Error fetching share split:', error);
+      throw error;
+    }
   }
 }
