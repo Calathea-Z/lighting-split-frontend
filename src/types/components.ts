@@ -52,3 +52,12 @@ export type PillProps = {
   label: string;
   value: number;
 };
+
+// CameraCapture component types
+export type CameraCaptureProps = {
+  open: boolean;
+  onClose: () => void;
+  onCapture: (file: File) => void;
+  maxWidth?: number;
+  jpegQuality?: number;
+};

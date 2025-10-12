@@ -1,27 +1,22 @@
+import type { ReceiptItemDetail } from '@/types/receipt';
 import { useQuery } from '@tanstack/react-query';
 
+/**
+ * useReceiptItems Hook - Fetches receipt items for a specific receipt
+ * Provides detailed item information including pricing and metadata
+ * Can be conditionally enabled/disabled
+ */
 export function useReceiptItems(id: string, enabled = true) {
   return useQuery({
     enabled,
     queryKey: ['receipt-items', id],
     queryFn: async () => {
+      // Fetch items from receipt-specific endpoint
       const res = await fetch(`/api/receipts/${id}/items`, { credentials: 'include' });
       if (!res.ok) throw new Error('Failed to load items');
-      return res.json() as Promise<
-        Array<{
-          id: string;
-          position: number;
-          label: string;
-          qty: number;
-          unitPrice: number;
-          discount?: number | null;
-          tax?: number | null;
-          lineSubtotal: number;
-          lineTotal: number;
-          isSystemGenerated: boolean;
-          version: number;
-        }>
-      >;
+
+      // Return typed array of receipt items with full details
+      return res.json() as Promise<ReceiptItemDetail[]>;
     },
   });
 }

@@ -3,7 +3,9 @@ import type { AokStatus } from '@/types/aok';
 import { useQuery } from '@tanstack/react-query';
 
 /**
- * Hook to fetch and monitor AOK status
+ * useAokStatus Hook - Fetches and monitors AOK authentication status
+ * Provides real-time authentication state with configurable polling
+ * Automatically detects token rotation and authentication changes
  */
 export function useAokStatus(options?: { refetchInterval?: number }) {
   return useQuery<AokStatus>({
@@ -16,7 +18,9 @@ export function useAokStatus(options?: { refetchInterval?: number }) {
 }
 
 /**
- * Hook for AOK health check
+ * useAokHealth Hook - Monitors AOK service health status
+ * Provides service availability monitoring with regular health checks
+ * Used for detecting service outages and connectivity issues
  */
 export function useAokHealth() {
   return useQuery({

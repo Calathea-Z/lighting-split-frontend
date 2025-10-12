@@ -42,3 +42,24 @@ export type ReceiptSummary = {
 export type ReceiptDetail = ReceiptSummary & {
   items: ReceiptItem[];
 };
+
+// API can return either a full ReceiptDetail or a wrapped response with summary + items
+export type ApiReceiptDetail = ReceiptDetail | { summary: ReceiptSummary; items?: ReceiptItem[] };
+
+// Normalized type that combines summary data with sorted items
+export type ReceiptDetailNormalized = ReceiptSummary & { items: ReceiptItem[] };
+
+// Detailed receipt item type for API responses
+export type ReceiptItemDetail = {
+  id: string;
+  position: number;
+  label: string;
+  qty: number;
+  unitPrice: number;
+  discount?: number | null;
+  tax?: number | null;
+  lineSubtotal: number;
+  lineTotal: number;
+  isSystemGenerated: boolean;
+  version: number;
+};

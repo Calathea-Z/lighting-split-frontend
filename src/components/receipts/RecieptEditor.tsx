@@ -7,17 +7,24 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import EditableRow from './EditableRow';
 
+/**
+ * ReceiptEditor Component - Full-featured receipt editing interface
+ * Provides comprehensive editing capabilities for receipt items and totals
+ * Features inline editing, item management, and totals calculation
+ */
 export default function ReceiptEditor({ id }: { id: string }) {
-  // ---- Hooks must be unconditionally declared (top of component)
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
+  // Fetch receipt data for editing
   const { data, isLoading, error } = useReceipt(id);
 
+  // Mutation for creating new receipt items
   const mCreate = useMutation({
     mutationFn: (p: { label: string; qty: number; unitPrice: number }) =>
       ReceiptItemsService.createItem(id, { ...p, position: (data?.items.length ?? 0) + 1 }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['receipt', id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipt', id] }),
   });
 
+  // Mutation for updating existing receipt items
   const mUpdate = useMutation({
     mutationFn: (p: EditableItem) =>
       ReceiptItemsService.updateItem(id, p.id, {
@@ -27,15 +34,17 @@ export default function ReceiptEditor({ id }: { id: string }) {
         position: p.position,
         version: p.version,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['receipt', id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipt', id] }),
   });
 
+  // Mutation for deleting receipt items
   const mDelete = useMutation({
     mutationFn: (p: { itemId: string; version: number }) =>
       ReceiptItemsService.deleteItem(id, p.itemId, p.version),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['receipt', id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipt', id] }),
   });
 
+  // Mutation for updating receipt totals
   const mTotals = useMutation({
     mutationFn: (dto: {
       subTotal?: number | null;
@@ -43,12 +52,13 @@ export default function ReceiptEditor({ id }: { id: string }) {
       tip?: number | null;
       total?: number | null;
     }) => ReceiptsService.updateTotals(id, dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['receipt', id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipt', id] }),
   });
 
+  // Draft state for new item creation
   const [draftNew, setDraftNew] = useState({ label: '', qty: 1, unitPrice: 0 });
 
-  // initialize totals with safe defaults; sync when data changes
+  // Local state for editing totals with safe defaults
   const [totalsDraft, setTotalsDraft] = useState<{
     subTotal: number | null;
     tax: number | null;
@@ -56,6 +66,7 @@ export default function ReceiptEditor({ id }: { id: string }) {
     total: number | null;
   }>({ subTotal: null, tax: null, tip: null, total: null });
 
+  // Sync totals draft with server data when it changes
   useEffect(() => {
     if (!data) return;
     setTotalsDraft({

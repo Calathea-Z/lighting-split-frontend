@@ -1,4 +1,3 @@
-// src/types/api.ts
 // API DTOs and request/response types
 
 export type CreateReceiptItemDto = {
