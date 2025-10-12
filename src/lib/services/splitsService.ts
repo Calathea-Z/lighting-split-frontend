@@ -2,10 +2,14 @@ import { getJson, postJson } from './http-client';
 
 import type {
   FinalizeSplitResponse,
+  RevertPaymentRequest,
   RotateShareResponse,
+  SelfReportPaymentRequest,
   SplitClaim,
   SplitPreview,
   SplitSummary,
+  UpdatePaymentStatusRequest,
+  VerifyPaymentRequest,
 } from '@/types/api';
 
 /**
@@ -106,5 +110,85 @@ export class SplitsService {
    */
   static listSplits(): Promise<SplitSummary[]> {
     return getJson<SplitSummary[]>('/api/splits');
+  }
+
+  /**
+   * Get splits associated with a specific receipt
+   * Retrieves all splits created from a particular receipt
+   * @param receiptId - ID of the receipt to get splits for
+   * @returns Promise resolving to array of split summaries
+   */
+  static getByReceipt(receiptId: string): Promise<SplitSummary[]> {
+    return getJson<SplitSummary[]>(`/api/splits/by-receipt/${receiptId}`);
+  }
+
+  /**
+   * Update payment status for a participant
+   * Updates the payment status of a specific participant in a finalized split
+   * @param splitId - ID of the split
+   * @param participantId - ID of the participant
+   * @param request - Payment status update request
+   * @returns Promise that resolves when payment status is updated
+   */
+  static updatePaymentStatus(
+    splitId: string,
+    participantId: string,
+    request: UpdatePaymentStatusRequest,
+  ): Promise<void> {
+    return postJson<void>(
+      `/api/splits/${splitId}/participants/${participantId}/payment-status`,
+      request,
+    );
+  }
+
+  /**
+   * Self-report payment (public endpoint, no auth required)
+   * Allows participants to mark themselves as paid using a signed token
+   * @param splitId - ID of the split
+   * @param participantId - ID of the participant
+   * @param request - Self-report payment request with token
+   * @returns Promise that resolves when payment is self-reported
+   */
+  static selfReportPayment(
+    splitId: string,
+    participantId: string,
+    request: SelfReportPaymentRequest,
+  ): Promise<void> {
+    return postJson<void>(
+      `/api/splits/${splitId}/participants/${participantId}/self-report`,
+      request,
+    );
+  }
+
+  /**
+   * Verify payment (owner only)
+   * Allows split owner to verify a participant's payment
+   * @param splitId - ID of the split
+   * @param participantId - ID of the participant
+   * @param request - Verify payment request
+   * @returns Promise that resolves when payment is verified
+   */
+  static verifyPayment(
+    splitId: string,
+    participantId: string,
+    request: VerifyPaymentRequest,
+  ): Promise<void> {
+    return postJson<void>(`/api/splits/${splitId}/participants/${participantId}/verify`, request);
+  }
+
+  /**
+   * Revert payment (owner only)
+   * Allows split owner to revert a participant's payment back to unpaid
+   * @param splitId - ID of the split
+   * @param participantId - ID of the participant
+   * @param request - Revert payment request
+   * @returns Promise that resolves when payment is reverted
+   */
+  static revertPayment(
+    splitId: string,
+    participantId: string,
+    request: RevertPaymentRequest,
+  ): Promise<void> {
+    return postJson<void>(`/api/splits/${splitId}/participants/${participantId}/revert`, request);
   }
 }

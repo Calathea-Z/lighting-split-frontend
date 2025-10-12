@@ -1,4 +1,6 @@
 // src/types/share.ts
+import type { PaymentStatus } from './payment';
+
 export type PaymentLink = {
   platform: string; // e.g. "venmo", "cashapp"
   url: string; // fully formed pay URL
@@ -11,6 +13,11 @@ export type ShareParticipant = {
   total: number;
   isPaid: boolean;
   paymentLinks: PaymentLink[];
+  paymentStatus: PaymentStatus;
+  paymentUpdatedAt?: string;
+  paymentSource?: string;
+  paymentNote?: string;
+  participantToken?: string; // Token for self-reporting payment
 };
 
 export type ShareSplit = {

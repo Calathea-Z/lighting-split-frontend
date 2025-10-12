@@ -1,5 +1,6 @@
+import type { PaymentStatus } from '@/types/payment';
 import type { ShareSplit } from '@/types/share';
-import { getJson } from './http-client';
+import { getJson, postJson } from './http-client';
 
 /**
  * Shares Service - Public Split Sharing
@@ -30,8 +31,13 @@ export class SharesService {
             label?: string;
           }>;
           isPaid: boolean;
+          paymentStatus: PaymentStatus;
+          paymentUpdatedAt?: string;
+          paymentSource?: string;
+          paymentNote?: string;
+          participantToken?: string;
         }>;
-      }>(`/s/${encodeURIComponent(code)}`);
+      }>(`/api/s/${encodeURIComponent(code)}`);
 
       // Debug logging (can be removed once working)
       console.log('ShareSplit response:', response);
@@ -63,11 +69,37 @@ export class SharesService {
             url: pl.url,
             ...(pl.label && { label: pl.label }),
           })),
+          paymentStatus: p.paymentStatus,
+          ...(p.paymentUpdatedAt && { paymentUpdatedAt: p.paymentUpdatedAt }),
+          ...(p.paymentSource && { paymentSource: p.paymentSource }),
+          ...(p.paymentNote && { paymentNote: p.paymentNote }),
+          ...(p.participantToken && { participantToken: p.participantToken }),
         })),
       };
     } catch (error) {
       console.error('Error fetching share split:', error);
       throw error;
     }
+  }
+
+  /**
+   * Self-report payment for a participant
+   * Allows a participant to mark themselves as paid without authentication
+   * @param splitId - ID of the split
+   * @param participantId - ID of the participant
+   * @param token - Participant token for authorization
+   * @param note - Optional payment note
+   * @returns Promise that resolves when payment is reported
+   */
+  static async selfReportPayment(
+    splitId: string,
+    participantId: string,
+    token: string,
+    note?: string,
+  ): Promise<void> {
+    await postJson(`/api/splits/${splitId}/participants/${participantId}/self-report`, {
+      token,
+      note: note || null,
+    });
   }
 }

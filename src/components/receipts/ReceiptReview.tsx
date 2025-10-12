@@ -1,9 +1,11 @@
 'use client';
 
 import { useReceipt } from '@/hooks/receipt/useReceipt';
+import { useSplitsByReceipt } from '@/hooks/splits/useSplitsByReceipt';
 import { ReceiptItemsService, ReceiptsService } from '@/lib/services';
 import type { EditDraft, PillProps } from '@/types/components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -17,6 +19,8 @@ export default function ReceiptReview({ id }: { id: string }) {
   const router = useRouter();
   // Fetch receipt data.
   const { data, isLoading, error } = useReceipt(id);
+  // Fetch active splits for this receipt
+  const { data: activeSplits, isLoading: splitsLoading } = useSplitsByReceipt(id);
 
   // Mutation for updating individual receipt items
   const mUpdate = useMutation({
@@ -126,6 +130,62 @@ export default function ReceiptReview({ id }: { id: string }) {
           );
         })}
       </ul>
+
+      {/* Active Splits Section */}
+      {!splitsLoading && activeSplits && activeSplits.length > 0 && (
+        <div className="px-4 mt-6 space-y-3">
+          <h3 className="text-sm font-medium text-white/80">Active Splits</h3>
+          <div className="space-y-2">
+            {activeSplits.map((split) => {
+              // Determine the link based on split status
+              // If finalized and has share code, link to owner's split management page
+              // Otherwise, link to the split session page
+              const linkHref = split.isFinalized ? `/splits/${split.id}` : `/splits/${split.id}`;
+
+              return (
+                <Link
+                  key={split.id}
+                  href={linkHref}
+                  className="block rounded-xl border border-white/10 bg-white/5 p-3 hover:bg-white/10 transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium text-sm">{split.name}</div>
+                      <div className="text-xs text-white/60">
+                        {new Date(split.updatedAt).toLocaleString()}
+                      </div>
+                      <div className="text-xs text-white/40 mt-1">
+                        {split.isFinalized
+                          ? split.hasShareCode
+                            ? 'Click to manage sharing & view payments'
+                            : 'Click to generate share link'
+                          : 'Click to continue editing'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {split.isFinalized && split.hasShareCode && (
+                        <span className="text-xs px-2 py-1 rounded bg-blue-600/20 text-blue-400">
+                          Shared
+                        </span>
+                      )}
+                      {split.isFinalized && !split.hasShareCode && (
+                        <span className="text-xs px-2 py-1 rounded bg-emerald-600/20 text-emerald-400">
+                          Ready to Share
+                        </span>
+                      )}
+                      {!split.isFinalized && (
+                        <span className="text-xs px-2 py-1 rounded bg-amber-600/20 text-amber-400">
+                          In Progress
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Floating action button to start split */}
       <button

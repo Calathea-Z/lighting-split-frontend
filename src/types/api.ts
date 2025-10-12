@@ -92,3 +92,32 @@ export type SplitSummary = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type PaymentStatus =
+  | 'Unpaid'
+  | 'Paid'
+  | 'PartiallyPaid'
+  | 'Refunded'
+  | 'Disputed'
+  | 'SelfReported'
+  | 'Verified';
+
+export type UpdatePaymentStatusRequest = {
+  status: PaymentStatus;
+  source?: string;
+  note?: string;
+  correlationId?: string;
+};
+
+export type SelfReportPaymentRequest = {
+  token: string;
+  note?: string;
+};
+
+export type VerifyPaymentRequest = {
+  note?: string;
+};
+
+export type RevertPaymentRequest = {
+  note?: string;
+};

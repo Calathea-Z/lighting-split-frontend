@@ -13,7 +13,9 @@ export function useSplitPreview(id?: string) {
   return useQuery<SplitPreview>({
     enabled: !!id,
     queryKey: ['split-preview', id],
-    queryFn: async () => SplitsService.getPreview(id!),
+    queryFn: async () => {
+      return SplitsService.getPreview(id!);
+    },
     // Keep screen snappy while refetching by showing previous data
     placeholderData: (prev) => prev,
     staleTime: 15_000, // Consider data fresh for 15 seconds

@@ -56,14 +56,19 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <div className="font-medium">{split.name}</div>
                   <div className="flex items-center gap-2">
-                    {split.isFinalized && (
-                      <span className="text-xs px-2 py-1 rounded bg-emerald-600/20 text-emerald-400">
-                        Finalized
-                      </span>
-                    )}
-                    {split.hasShareCode && (
+                    {split.isFinalized && split.hasShareCode && (
                       <span className="text-xs px-2 py-1 rounded bg-blue-600/20 text-blue-400">
                         Shared
+                      </span>
+                    )}
+                    {split.isFinalized && !split.hasShareCode && (
+                      <span className="text-xs px-2 py-1 rounded bg-emerald-600/20 text-emerald-400">
+                        Ready to Share
+                      </span>
+                    )}
+                    {!split.isFinalized && (
+                      <span className="text-xs px-2 py-1 rounded bg-amber-600/20 text-amber-400">
+                        In Progress
                       </span>
                     )}
                   </div>
@@ -71,6 +76,8 @@ export default function DashboardPage() {
                 <div className="mt-1 text-xs text-white/60">
                   {new Date(split.updatedAt).toLocaleString()}
                   {!split.isFinalized && ' • In progress'}
+                  {split.isFinalized && !split.hasShareCode && ' • Ready to share'}
+                  {split.isFinalized && split.hasShareCode && ' • Share link active'}
                 </div>
               </Link>
             ))}

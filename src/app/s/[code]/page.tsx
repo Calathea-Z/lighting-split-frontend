@@ -1,19 +1,30 @@
 'use client';
 
+import PaymentStatusChip from '@/components/share/PaymentStatusChip';
+import { useSelfReportPayment } from '@/hooks/share/useSelfReportPayment';
+import { useShareEventStream } from '@/hooks/share/useShareEventStream';
+import { useShareSplit } from '@/hooks/share/useShareSplit';
+import { CheckCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import QRCode from '../../../components/common/QRCode';
-import { useShareSplit } from '../../../hooks/share/useShareSplit';
 
 /**
  * Share Page - Displays a shared split with participants and payment links
  * Accessible via URLs like /s/abc123 where abc123 is the share code
+ * Features optimistic UI updates and real-time synchronization
  */
 export default function SharePage() {
   // Extract the share code from the URL parameters
   const { code: shareCode } = useParams<{ code: string }>();
   // Fetch split data using the share code
   const { data, isLoading, error } = useShareSplit(shareCode);
+
+  // Set up real-time event stream for live updates
+  const { isConnected } = useShareEventStream(shareCode);
+
+  // Self-report payment mutation with optimistic updates
+  const selfReportMutation = useSelfReportPayment(shareCode);
 
   if (isLoading) return <main className="p-6">Loading…</main>;
   if (error) {
@@ -36,7 +47,14 @@ export default function SharePage() {
     <main className="p-6 space-y-6">
       {/* Header with split title and share code */}
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Split</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">Split</h1>
+          {/* Real-time connection indicator */}
+          <div
+            className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-gray-400'}`}
+            title={isConnected ? 'Live updates active' : 'Live updates disconnected'}
+          />
+        </div>
         <p className="text-sm text-zinc-500">Code: {data.code}</p>
       </header>
 
@@ -55,42 +73,88 @@ export default function SharePage() {
 
       {/* Participants list with payment information */}
       <section className="space-y-3">
-        {data.participants.map((p) => (
-          <div
-            key={p.participantId}
-            className="rounded-2xl border border-zinc-800 p-4 flex flex-col gap-2"
-          >
-            {/* Participant name and payment status */}
-            <div className="flex items-center justify-between">
-              <div className="font-medium">{p.displayName}</div>
-              <div className="text-right">
-                {/* Total amount owed by this participant */}
-                <div className="text-lg font-semibold">${p.total.toFixed(2)}</div>
-                {/* Payment status indicator */}
-                <div className={'text-xs ' + (p.isPaid ? 'text-green-500' : 'text-amber-400')}>
-                  {p.isPaid ? 'Paid' : 'Unpaid'}
-                </div>
-              </div>
-            </div>
+        {data.participants.map((p) => {
+          const isReporting =
+            selfReportMutation.isPending &&
+            selfReportMutation.variables?.participantId === p.participantId;
+          const canReport = p.paymentStatus === 'Unpaid' && p.participantToken;
 
-            {/* Payment links for this participant */}
-            {p.paymentLinks?.length > 0 && (
-              <div className="flex gap-2 flex-wrap">
-                {p.paymentLinks.map((l, i) => (
-                  <Link
-                    key={i}
-                    href={l.url}
-                    target="_blank"
-                    className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm hover:bg-zinc-800 transition"
-                  >
-                    {/* Use custom label or default platform name */}
-                    {l.label ?? `Pay with ${l.platform}`}
-                  </Link>
-                ))}
+          return (
+            <div
+              key={p.participantId}
+              className="rounded-2xl border border-zinc-800 p-4 flex flex-col gap-3"
+            >
+              {/* Participant name, status, and amount */}
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="font-medium mb-1">{p.displayName}</div>
+                  <PaymentStatusChip status={p.paymentStatus as any} />
+                </div>
+                <div className="text-lg font-semibold">${p.total.toFixed(2)}</div>
               </div>
-            )}
-          </div>
-        ))}
+
+              {/* Payment links */}
+              {p.paymentLinks?.length > 0 && (
+                <div className="flex gap-2 flex-wrap">
+                  {p.paymentLinks.map((l, i) => (
+                    <Link
+                      key={i}
+                      href={l.url}
+                      target="_blank"
+                      className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm hover:bg-zinc-800 transition"
+                    >
+                      {l.label ?? `Pay with ${l.platform}`}
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              {/* "I Paid" button - only show for unpaid participants */}
+              {canReport && (
+                <button
+                  onClick={() => {
+                    if (p.participantToken && data.splitId) {
+                      selfReportMutation.mutate({
+                        splitId: data.splitId,
+                        participantId: p.participantId,
+                        token: p.participantToken,
+                      });
+                    }
+                  }}
+                  disabled={isReporting}
+                  className="
+                    flex items-center justify-center gap-2 
+                    px-4 py-2.5 rounded-xl
+                    bg-blue-600 hover:bg-blue-700
+                    text-white font-medium text-sm
+                    disabled:opacity-50 disabled:cursor-not-allowed
+                    transition-colors
+                  "
+                >
+                  {isReporting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Reporting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      <span>I Paid</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Success message after reporting */}
+              {p.paymentStatus === 'SelfReported' && (
+                <div className="text-sm text-blue-500 flex items-center gap-1.5">
+                  <CheckCircle className="w-4 h-4" />
+                  <span>Payment reported! The host will verify it.</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </section>
     </main>
   );

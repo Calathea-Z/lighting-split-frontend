@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 
 import QRCode from '@/components/common/QRCode';
 import { useSplitPreview } from '@/hooks/splits/useSplitPreview';
+import { useSplitSummary } from '@/hooks/splits/useSplitSummary';
 import { SplitsService } from '@/lib/services';
 
 /**
@@ -17,13 +18,31 @@ import { SplitsService } from '@/lib/services';
 export default function SplitSession({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const router = useRouter();
+
   // Fetch split preview data with participants and totals
   const { data, isLoading, error } = useSplitPreview(id);
+
+  // Fetch split summary metadata (includes share code info)
+  const { data: splitSummary } = useSplitSummary(id);
   // Local state for generated share URL and copy feedback
   const [shareUrl, setShareUrl] = React.useState<string | null>(null);
   const [copyFeedback, setCopyFeedback] = React.useState<string | null>(null);
   const [qrDownloaded, setQrDownloaded] = React.useState(false);
   const [isSharingDisabled, setIsSharingDisabled] = React.useState(false);
+
+  // Effect to fetch existing share URL if split has a share code
+  React.useEffect(() => {
+    if (splitSummary?.hasShareCode && !shareUrl && !isSharingDisabled) {
+      // Fetch the existing share URL by rotating (which will return the existing code)
+      SplitsService.rotateShare(id)
+        .then(({ shareUrl: url }) => {
+          setShareUrl(url);
+        })
+        .catch((err) => {
+          console.error('Failed to fetch existing share URL:', err);
+        });
+    }
+  }, [splitSummary, shareUrl, isSharingDisabled, id]);
 
   // Mutation for the two-step Generate Share Link sequence
   const mGenerateShareLink = useMutation({
@@ -91,7 +110,14 @@ export default function SplitSession({ id }: { id: string }) {
       {/* Split session header with summary */}
       <header className="rounded-2xl border border-white/10 p-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-semibold">Split session</h1>
+          <div>
+            <h1 className="text-lg font-semibold">Split Management</h1>
+            <div className="text-sm text-white/60 mt-1">
+              {splitSummary?.hasShareCode
+                ? 'Share link active - manage sharing & payments'
+                : 'Generate share link to start collecting payments'}
+            </div>
+          </div>
           {/* Participant count badge */}
           <div className="text-sm px-2 py-1 rounded bg-white/10">
             {data.participants.length} participants
@@ -140,11 +166,11 @@ export default function SplitSession({ id }: { id: string }) {
           onClick={() => mGenerateShareLink.mutate()}
           disabled={mGenerateShareLink.isPending}
         >
-          {mGenerateShareLink.isPending ? 'Generating link…' : 'Generate Share Link'}
+          {mGenerateShareLink.isPending ? 'Creating share link…' : 'Create Share Link'}
         </button>
       ) : (
         <div className="space-y-4">
-          <div className="text-sm text-white/70">Share this split</div>
+          <div className="text-sm text-white/70">Share link is active - send to participants</div>
 
           {/* QR Code Section */}
           <div className="flex flex-col items-center space-y-3">
