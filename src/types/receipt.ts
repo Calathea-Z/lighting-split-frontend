@@ -1,6 +1,6 @@
 // src/types/receipt.ts
 
-export type ReceiptStatus = 'PendingParse' | 'Parsed' | 'Success' | 'Partial' | 'Failed';
+export type ReceiptStatus = 'PendingParse' | 'Success' | 'Partial' | 'Failed' | 'Parsed';
 
 export type ReceiptItem = {
   id: string;

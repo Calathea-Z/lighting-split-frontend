@@ -8,16 +8,25 @@ import { getJson, postJson } from './http-client';
 export class SplitsService {
   /**
    * Create a new split for a receipt
+   * Normalizes backend response ({ id }) -> ({ splitId })
    */
-  static createSplit(receiptId: string, name = 'Split'): Promise<{ splitId: string }> {
-    return postJson<{ splitId: string }>('/api/splits', { receiptId, name });
+  static async createSplit(receiptId: string, name = 'Split'): Promise<{ splitId: string }> {
+    const json = await postJson<any>('/api/splits', { receiptId, name });
+    const splitId: string | undefined = json?.splitId ?? json?.id;
+    if (!splitId) throw new Error('Split ID missing from response.');
+    return { splitId };
   }
 
   /**
    * Add a participant to a split
+   * Sends both order & sortOrder for compatibility.
    */
   static addParticipant(splitId: string, displayName: string, sortOrder?: number): Promise<void> {
-    return postJson<void>(`/api/splits/${splitId}/participants`, { displayName, sortOrder });
+    return postJson<void>(`/api/splits/${splitId}/participants`, {
+      displayName,
+      sortOrder,
+      order: sortOrder,
+    });
   }
 
   /**

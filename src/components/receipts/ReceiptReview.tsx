@@ -107,7 +107,7 @@ export default function ReceiptReview({ id }: { id: string }) {
           );
         })}
       </ul>
-      {/* Floating Split CTA (wired next step) */}
+      {/* Floating Split CTA */}
       <button
         className="fixed bottom-5 left-1/2 -translate-x-1/2 rounded-full px-5 py-3 bg-emerald-600/90 text-sm shadow-xl"
         onClick={() => router.push(`/splits/start?receiptId=${id}`)}

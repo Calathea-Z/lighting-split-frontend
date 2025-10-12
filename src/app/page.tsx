@@ -2,12 +2,14 @@
 
 import { UploadReceiptCard } from '@/components/uploads/UploadReceiptCard';
 import { useReceipts } from '@/hooks/receipt/useReceipts';
+import { useAokStatus } from '@/hooks/useAokStatus';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export default function DashboardPage() {
-  const { data, isLoading, error } = useReceipts();
+  const { data: aokStatus } = useAokStatus();
+  const { data, isLoading, error } = useReceipts(aokStatus?.ownerId);
   const [rid, setRid] = useState('');
   const router = useRouter();
 
