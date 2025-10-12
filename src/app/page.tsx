@@ -1,18 +1,20 @@
-// src/app/page.tsx
 'use client';
 
+import { UploadReceiptCard } from '@/components/uploads/UploadReceiptCard';
 import { useReceipts } from '@/hooks/receipt/useReceipts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export default function DashboardPage() {
-  const { data, isLoading, error } = useReceipts(); // no owner filter
+  const { data, isLoading, error } = useReceipts();
   const [rid, setRid] = useState('');
   const router = useRouter();
 
   return (
     <div className="p-4 space-y-4">
+      <UploadReceiptCard />
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -53,7 +55,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         !isLoading && (
-          <div className="text-white/60">No receipts yet. Paste an ID above to open one.</div>
+          <div className="text-white/60">No receipts yet. Upload above or paste an ID.</div>
         )
       )}
     </div>

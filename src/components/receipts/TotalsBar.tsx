@@ -1,15 +1,6 @@
-type MaybeNum = number | null | undefined;
-type Props = {
-  subTotal?: MaybeNum;
-  tax?: MaybeNum;
-  tip?: MaybeNum;
-  total?: MaybeNum;
-  computedItemsSubtotal?: MaybeNum;
-  baselineSubtotal?: MaybeNum;
-  discrepancy?: MaybeNum;
-};
+import type { MaybeNum, TotalsBarProps } from '@/types/components';
 
-export default function TotalsBar(p: Props) {
+export default function TotalsBar(p: TotalsBarProps) {
   const fmt = (v: MaybeNum) => (v == null ? '—' : `$${v.toFixed(2)}`);
   const row = (label: string, val: MaybeNum) => (
     <div className="flex justify-between text-sm">

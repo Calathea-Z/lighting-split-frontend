@@ -1,16 +1,6 @@
-type Item = {
-  id: string;
-  label: string;
-  qty: number;
-  unitPrice: number;
-  lineTotal: number;
-  position: number;
-  isSystemGenerated: boolean;
-  notes?: string | null;
-  unit?: string | null;
-  category?: string | null;
-};
-export default function ItemsList({ items }: { items: Item[] }) {
+import type { ItemsListItem } from '@/types/components';
+
+export default function ItemsList({ items }: { items: ItemsListItem[] }) {
   if (!items?.length) {
     return <p className="text-sm text-muted-foreground">No items yet.</p>;
   }

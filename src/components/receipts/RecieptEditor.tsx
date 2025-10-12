@@ -2,6 +2,7 @@
 
 import { useReceipt } from '@/hooks/receipt/useReceipt';
 import { ReceiptItemsService, ReceiptsService } from '@/lib/services';
+import type { EditableItem } from '@/types/components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import EditableRow from './EditableRow';
@@ -18,7 +19,7 @@ export default function ReceiptEditor({ id }: { id: string }) {
   });
 
   const mUpdate = useMutation({
-    mutationFn: (p: any) =>
+    mutationFn: (p: EditableItem) =>
       ReceiptItemsService.updateItem(id, p.id, {
         label: p.label,
         qty: p.qty,

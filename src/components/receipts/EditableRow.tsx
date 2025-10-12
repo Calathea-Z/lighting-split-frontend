@@ -1,23 +1,15 @@
 'use client';
 
+import type { EditableItem } from '@/types/components';
 import { useState } from 'react';
-
-type Item = {
-  id: string;
-  label: string;
-  qty: number;
-  unitPrice: number;
-  position: number;
-  version: number;
-};
 
 export default function EditableRow({
   item,
   onSave,
   onDelete,
 }: {
-  item: Item;
-  onSave: (p: Item) => void;
+  item: EditableItem;
+  onSave: (p: EditableItem) => void;
   onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(item);

@@ -7,3 +7,6 @@ export type * from './share';
 
 // API types
 export type * from './api';
+
+// Component types
+export type * from './components';

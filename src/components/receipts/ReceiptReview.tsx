@@ -2,18 +2,10 @@
 
 import { useReceipt } from '@/hooks/receipt/useReceipt';
 import { ReceiptItemsService, ReceiptsService } from '@/lib/services';
+import type { EditDraft, PillProps } from '@/types/components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-type EditDraft = {
-  id: string;
-  label: string;
-  qty: number;
-  unitPrice: number;
-  position: number;
-  version: number;
-};
 
 export default function ReceiptReview({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -192,7 +184,7 @@ export default function ReceiptReview({ id }: { id: string }) {
   );
 }
 
-function Pill({ label, value }: { label: string; value: number }) {
+function Pill({ label, value }: PillProps) {
   return (
     <div className="rounded-lg bg-white/5 px-2 py-1">
       {label}: ${value.toFixed(2)}
